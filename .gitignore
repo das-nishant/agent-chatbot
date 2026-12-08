@@ -1,0 +1,17 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Secrets & local databases
+.env
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

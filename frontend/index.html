@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentProject — AI Knowledge Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>AgentProject</h1>
+          <p class="subtitle">AI Knowledge Assistant</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="dashboard">Home / Dashboard</button>
+        <button class="nav-btn" data-tab="chat">Agent Chat</button>
+        <button class="nav-btn" data-tab="knowledge">Knowledge Base</button>
+        <button class="nav-btn" data-tab="search">Search Playground</button>
+        <button class="nav-btn" data-tab="settings">LLM Settings</button>
+        <button class="nav-btn" data-tab="interface">Project Interface</button>
+        <button class="nav-btn" data-tab="telemetry">History &amp; Usage</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="field-label" for="session-id">Session ID</label>
+        <input id="session-id" class="input-sm" type="text" value="default" />
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <!-- Dashboard / Home Tab -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <header class="panel-header">
+          <div>
+            <h2>Home / Dashboard</h2>
+            <p>Overview of your AI Knowledge Assistant, stored documents, and recent activity.</p>
+          </div>
+          <button class="btn-secondary" id="refresh-dashboard-btn">Refresh</button>
+        </header>
+
+        <div class="stats-grid" id="dashboard-stats"></div>
+
+        <div class="dashboard-actions">
+          <button class="action-card" data-jump="chat">
+            <strong>Ask Agent</strong>
+            <span class="muted">Chat with Knowledge Base &amp; live web search</span>
+          </button>
+          <button class="action-card" data-jump="knowledge">
+            <strong>Add Knowledge</strong>
+            <span class="muted">Save notes or upload .txt / .md / .json files</span>
+          </button>
+          <button class="action-card" data-jump="search">
+            <strong>Search Docs</strong>
+            <span class="muted">Test chunked passage search &amp; Wikipedia</span>
+          </button>
+          <button class="action-card" data-jump="settings">
+            <strong>Configure LLM</strong>
+            <span class="muted">Connect OpenAI, Gemini, Groq, or Ollama</span>
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="section-title">Recent Knowledge Documents</h3>
+            <div class="card-list" id="dashboard-recent-docs"></div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Recent Session Chats</h3>
+            <div class="card-list" id="dashboard-recent-chats"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chat Tab -->
+      <section class="tab-panel" id="tab-chat">
+        <header class="panel-header">
+          <div>
+            <h2>Agent Chat</h2>
+            <p>Ask questions grounded in your Knowledge Base and live web search.</p>
+          </div>
+        </header>
+
+        <div class="chat-feed" id="chat-feed">
+          <div class="empty-state">
+            <h3>Welcome to AgentProject</h3>
+            <p>Ask about your uploaded notes, project architecture, or general topics:</p>
+            <div class="chip-row">
+              <button class="chip" data-prompt="What is AgentProject and how does the agent pipeline work?">Explain
+                AgentProject pipeline</button>
+              <button class="chip" data-prompt="How does SSE streaming work?">How does streaming work?</button>
+              <button class="chip" data-prompt="What REST API endpoints are available?">List API endpoints</button>
+            </div>
+          </div>
+        </div>
+
+        <form class="composer" id="chat-form">
+          <input id="chat-input" type="text" placeholder="Ask your AI Knowledge Assistant..." autocomplete="off"
+            required />
+          <button type="submit" class="btn-primary" id="send-btn">Send</button>
+        </form>
+      </section>
+
+      <!-- Knowledge Base Tab -->
+      <section class="tab-panel" id="tab-knowledge">
+        <header class="panel-header">
+          <div>
+            <h2>Knowledge Base</h2>
+            <p>Add notes or upload <code>.txt</code> / <code>.md</code> / <code>.json</code> / <code>.py</code> files
+              stored in SQLite.</p>
+          </div>
+          <button class="btn-secondary" id="refresh-knowledge-btn">Refresh</button>
+        </header>
+
+        <form class="card stack" id="knowledge-form">
+          <div class="grid-2">
+            <input id="kb-title" class="input-field" type="text" placeholder="Document title (e.g., Project Notes)"
+              required />
+            <input id="kb-source" class="input-field" type="text" placeholder="Source label (e.g., docs/notes.md)"
+              value="user-note" />
+          </div>
+          <textarea id="kb-content" class="textarea-field" rows="4"
+            placeholder="Paste knowledge text or markdown here..." required></textarea>
+          <div class="status-row">
+            <label class="btn-secondary file-btn">
+              Upload Text File
+              <input id="kb-file" type="file" accept=".txt,.md,.json,.csv,.py,.yml,.yaml" hidden />
+            </label>
+            <span id="kb-status" class="muted"></span>
+            <button type="submit" class="btn-primary">Save to Knowledge Base</button>
+          </div>
+        </form>
+
+        <h3 class="section-title">Stored Knowledge Documents</h3>
+        <div class="card-list" id="knowledge-list">
+          <p class="muted">Loading knowledge base...</p>
+        </div>
+      </section>
+
+      <!-- Search Tab -->
+      <section class="tab-panel" id="tab-search">
+        <header class="panel-header">
+          <div>
+            <h2>Search Playground</h2>
+            <p>Query <code>GET /api/v1/search</code> across your Knowledge Base and optional Wikipedia.</p>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-search-web" />
+            <span>Include Web (Wikipedia)</span>
+          </label>
+        </header>
+
+        <form class="search-bar" id="search-form">
+          <input id="search-input" type="text"
+            placeholder="Search knowledge base (e.g., streaming, graph, persistence)..." required />
+          <button type="submit" class="btn-primary">Search</button>
+        </form>
+
+        <div class="card-list" id="search-results">
+          <p class="muted">Enter a query above to test the search service.</p>
+        </div>
+      </section>
+
+      <!-- LLM Settings Tab -->
+      <section class="tab-panel" id="tab-settings">
+        <header class="panel-header">
+          <div>
+            <h2>LLM Provider Settings</h2>
+            <p>Connect OpenAI, Gemini (OpenAI-compatible), Groq, OpenRouter, or local Ollama.</p>
+          </div>
+        </header>
+
+        <div class="card stack">
+          <div class="chip-row" style="justify-content: flex-start;">
+            <button type="button" class="chip preset-btn" data-url="" data-model="gpt-4o-mini">OpenAI</button>
+            <button type="button" class="chip preset-btn"
+              data-url="https://generativelanguage.googleapis.com/v1beta/openai/" data-model="gemini-2.5-flash">Google
+              Gemini</button>
+            <button type="button" class="chip preset-btn" data-url="https://api.groq.com/openai/v1"
+              data-model="llama-3.3-70b-versatile">Groq</button>
+            <button type="button" class="chip preset-btn" data-url="https://openrouter.ai/api/v1"
+              data-model="openai/gpt-4o-mini">OpenRouter</button>
+            <button type="button" class="chip preset-btn" data-url="http://localhost:11434/v1"
+              data-model="llama3.2">Local Ollama</button>
+          </div>
+
+          <form class="stack" id="settings-form">
+            <div>
+              <label class="field-label" for="setting-base-url">Base URL (optional — leave blank for OpenAI
+                default)</label>
+              <input id="setting-base-url" class="input-field" type="text" placeholder="https://api.openai.com/v1" />
+            </div>
+            <div>
+              <label class="field-label" for="setting-model">Model Name</label>
+              <input id="setting-model" class="input-field" type="text" value="gpt-4o-mini" required />
+            </div>
+            <div>
+              <label class="field-label" for="setting-api-key">API Key <span id="masked-key-hint"
+                  class="muted"></span></label>
+              <input id="setting-api-key" class="input-field" type="password"
+                placeholder="Paste API key (saved to backend/.env)" autocomplete="off" />
+            </div>
+            <div class="controls">
+              <button type="submit" class="btn-primary">Save Settings</button>
+              <button type="button" class="btn-secondary" id="test-connection-btn">Test Connection</button>
+              <button type="button" class="btn-danger" id="clear-key-btn">Clear API Key</button>
+              <span id="settings-status" class="muted"></span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Project Interface Tab -->
+      <section class="tab-panel" id="tab-interface">
+        <header class="panel-header">
+          <div>
+            <h2>Project Interface &amp; Architecture</h2>
+            <p>Live metadata from <code>GET /api/v1/agent/interface</code>.</p>
+          </div>
+          <button class="btn-secondary" id="refresh-interface-btn">Refresh</button>
+        </header>
+
+        <div id="interface-content" class="stack">
+          <p class="muted">Loading project interface...</p>
+        </div>
+      </section>
+
+      <!-- Telemetry Tab -->
+      <section class="tab-panel" id="tab-telemetry">
+        <header class="panel-header">
+          <div>
+            <h2>Chat History &amp; Usage</h2>
+            <p>Live session logs and telemetry persisted in SQLite.</p>
+          </div>
+          <div class="controls">
+            <button class="btn-secondary" id="refresh-telemetry-btn">Refresh</button>
+            <button class="btn-danger" id="clear-chats-btn">Clear Session Chats</button>
+            <button class="btn-danger" id="clear-usage-btn">Reset Usage</button>
+          </div>
+        </header>
+
+        <div class="stats-grid" id="usage-stats"></div>
+        <h3 class="section-title">Saved Chat Turns</h3>
+        <div class="card-list" id="chat-history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js?v=10"></script>
+</body>
+
+</html>
